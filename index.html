@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>找不同游戏</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f6f8fa; color: #1f2328; text-align: center; }
+  h1 { margin: 0 0 8px; }
+  .status { margin: 16px 0 4px; font-size: 18px; }
+  .status button { margin-left: 10px; padding: 6px 14px; border: 0; border-radius: 8px; background: #0969da; color: #fff; cursor: pointer; font-size: 15px; }
+  #msg { min-height: 24px; font-weight: 600; }
+  main { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; max-width: 1100px; margin: 0 auto; }
+  section { flex: 1 1 320px; max-width: 520px; }
+  .scene { position: relative; aspect-ratio: 4 / 3; border: 3px solid #d0d7de; border-radius: 16px; overflow: hidden; background: linear-gradient(#bfe7ff 0 62%, #9be15d 62% 100%); }
+  .item { position: absolute; transform: translate(-50%, -50%); border: 0; background: transparent; font-size: clamp(38px, 8vw, 64px); line-height: 1; padding: 6px; border-radius: 50%; cursor: pointer; }
+  .item.found { outline: 4px solid #22c55e; background: rgba(34, 197, 94, .18); cursor: default; }
+  .item.hint { outline: 4px dashed #f59e0b; }
+  .item.shake { animation: shake .3s; }
+  @keyframes shake { 25% { margin-left: -5px; } 75% { margin-left: 5px; } }
+</style>
+</head>
+<body>
+<h1>🔍 找不同</h1>
+<p>对比左右两幅图，点击右图中与左图不同的地方，一共 5 处。</p>
+<div class="status">已找到 <b id="found">0</b> / 5 · 点错 <b id="miss">0</b> 次
+  <button type="button" onclick="hint()">提示</button>
+  <button type="button" onclick="resetGame()">重新开始</button>
+</div>
+<p id="msg"></p>
+<main>
+  <section><h2>原图</h2><div class="scene" id="left"></div></section>
+  <section><h2>找一找</h2><div class="scene" id="right"></div></section>
+</main>
+<script>
+const items = [
+  { x: 14, y: 16, a: '☀️', b: '🌙', diff: true },
+  { x: 66, y: 15, a: '☁️', b: '⛈️', diff: true },
+  { x: 40, y: 28, a: '🐦', b: '🐦' },
+  { x: 18, y: 52, a: '🏠', b: '🏠' },
+  { x: 72, y: 48, a: '🌳', b: '🌲', diff: true },
+  { x: 52, y: 66, a: '🦋', b: '🦋' },
+  { x: 34, y: 82, a: '🚗', b: '🚕', diff: true },
+  { x: 80, y: 82, a: '🌸', b: '🌻', diff: true },
+  { x: 12, y: 84, a: '🐱', b: '🐱' }
+];
+let found = 0, miss = 0;
+const msg = document.getElementById('msg');
+function update() {
+  document.getElementById('found').textContent = found;
+  document.getElementById('miss').textContent = miss;
+}
+function render() {
+  const left = document.getElementById('left');
+  const right = document.getElementById('right');
+  left.innerHTML = ''; right.innerHTML = '';
+  items.forEach(item => {
+    const l = document.createElement('button');
+    l.className = 'item'; l.textContent = item.a;
+    l.style.left = item.x + '%'; l.style.top = item.y + '%';
+    l.onclick = () => { msg.textContent = '请在右图中点击不同的地方哦。'; };
+    left.appendChild(l);
+    const r = document.createElement('button');
+    r.className = 'item' + (item.diff ? ' diff' : '');
+    r.textContent = item.b;
+    r.style.left = item.x + '%'; r.style.top = item.y + '%';
+    r.onclick = () => {
+      if (item.diff) {
+        r.classList.add('found'); r.disabled = true; found++; update();
+        msg.textContent = found === 5 ? '🎉 恭喜你，全部找对啦！' : '✅ 找对一处，继续加油！';
+      } else {
+        miss++; update();
+        r.classList.remove('shake'); void r.offsetWidth; r.classList.add('shake');
+        msg.textContent = '❌ 这里和原图一样，再仔细看看。';
+      }
+    };
+    right.appendChild(r);
+  });
+  update();
+}
+function hint() {
+  const el = document.querySelector('.diff:not(.found)');
+  if (!el) { msg.textContent = '已经全部找到啦！'; return; }
+  el.classList.add('hint');
+  setTimeout(() => el.classList.remove('hint'), 1200);
+}
+function resetGame() { found = 0; miss = 0; msg.textContent = ''; render(); }
+render();
+</script>
+</body>
+</html>
