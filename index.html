@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>找不同游戏</title>
+<title>Spot the Difference</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 24px; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f6f8fa; color: #1f2328; text-align: center; }
+  body { margin: 0; padding: 24px; font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: #f6f8fa; color: #1f2328; text-align: center; }
   h1 { margin: 0 0 8px; }
   .status { margin: 16px 0 4px; font-size: 18px; }
   .status button { margin-left: 10px; padding: 6px 14px; border: 0; border-radius: 8px; background: #0969da; color: #fff; cursor: pointer; font-size: 15px; }
@@ -22,16 +22,16 @@
 </style>
 </head>
 <body>
-<h1>🔍 找不同</h1>
-<p>对比左右两幅图，点击右图中与左图不同的地方，一共 5 处。</p>
-<div class="status">已找到 <b id="found">0</b> / 5 · 点错 <b id="miss">0</b> 次
-  <button type="button" onclick="hint()">提示</button>
-  <button type="button" onclick="resetGame()">重新开始</button>
+<h1>🔍 Spot the Difference</h1>
+<p>Compare the two pictures and click the 5 things in the right picture that are different from the left one.</p>
+<div class="status">Found <b id="found">0</b> / 5 · Misses <b id="miss">0</b>
+  <button type="button" onclick="hint()">Hint</button>
+  <button type="button" onclick="resetGame()">Restart</button>
 </div>
 <p id="msg"></p>
 <main>
-  <section><h2>原图</h2><div class="scene" id="left"></div></section>
-  <section><h2>找一找</h2><div class="scene" id="right"></div></section>
+  <section><h2>Original</h2><div class="scene" id="left"></div></section>
+  <section><h2>Find them</h2><div class="scene" id="right"></div></section>
 </main>
 <script>
 const items = [
@@ -59,7 +59,7 @@ function render() {
     const l = document.createElement('button');
     l.className = 'item'; l.textContent = item.a;
     l.style.left = item.x + '%'; l.style.top = item.y + '%';
-    l.onclick = () => { msg.textContent = '请在右图中点击不同的地方哦。'; };
+    l.onclick = () => { msg.textContent = 'Click the differences in the right picture.'; };
     left.appendChild(l);
     const r = document.createElement('button');
     r.className = 'item' + (item.diff ? ' diff' : '');
@@ -68,11 +68,11 @@ function render() {
     r.onclick = () => {
       if (item.diff) {
         r.classList.add('found'); r.disabled = true; found++; update();
-        msg.textContent = found === 5 ? '🎉 恭喜你，全部找对啦！' : '✅ 找对一处，继续加油！';
+        msg.textContent = found === 5 ? '🎉 Congratulations, you found them all!' : '✅ Found one. Keep going!';
       } else {
         miss++; update();
         r.classList.remove('shake'); void r.offsetWidth; r.classList.add('shake');
-        msg.textContent = '❌ 这里和原图一样，再仔细看看。';
+        msg.textContent = '❌ That one is the same as the original. Look again.';
       }
     };
     right.appendChild(r);
@@ -81,7 +81,7 @@ function render() {
 }
 function hint() {
   const el = document.querySelector('.diff:not(.found)');
-  if (!el) { msg.textContent = '已经全部找到啦！'; return; }
+  if (!el) { msg.textContent = 'You have already found them all!'; return; }
   el.classList.add('hint');
   setTimeout(() => el.classList.remove('hint'), 1200);
 }
