@@ -1,92 +1,115 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Spot the Difference</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spot the Difference — Harbor, Forest, City</title>
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 24px; font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; background: #f6f8fa; color: #1f2328; text-align: center; }
-  h1 { margin: 0 0 8px; }
-  .status { margin: 16px 0 4px; font-size: 18px; }
-  .status button { margin-left: 10px; padding: 6px 14px; border: 0; border-radius: 8px; background: #0969da; color: #fff; cursor: pointer; font-size: 15px; }
-  #msg { min-height: 24px; font-weight: 600; }
-  main { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; max-width: 1100px; margin: 0 auto; }
-  section { flex: 1 1 320px; max-width: 520px; }
-  .scene { position: relative; aspect-ratio: 4 / 3; border: 3px solid #d0d7de; border-radius: 16px; overflow: hidden; background: linear-gradient(#bfe7ff 0 62%, #9be15d 62% 100%); }
-  .item { position: absolute; transform: translate(-50%, -50%); border: 0; background: transparent; font-size: clamp(38px, 8vw, 64px); line-height: 1; padding: 6px; border-radius: 50%; cursor: pointer; }
-  .item.found { outline: 4px solid #22c55e; background: rgba(34, 197, 94, .18); cursor: default; }
-  .item.hint { outline: 4px dashed #f59e0b; }
-  .item.shake { animation: shake .3s; }
-  @keyframes shake { 25% { margin-left: -5px; } 75% { margin-left: 5px; } }
-</style>
-</head>
-<body>
-<h1>🔍 Spot the Difference</h1>
-<p>Compare the two pictures and click the 5 things in the right picture that are different from the left one.</p>
-<div class="status">Found <b id="found">0</b> / 5 · Misses <b id="miss">0</b>
-  <button type="button" onclick="hint()">Hint</button>
-  <button type="button" onclick="resetGame()">Restart</button>
-</div>
-<p id="msg"></p>
-<main>
-  <section><h2>Original</h2><div class="scene" id="left"></div></section>
-  <section><h2>Find them</h2><div class="scene" id="right"></div></section>
-</main>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:radial-gradient(1200px 700px at 50% -10%,#2b4a73,#101c2e 65%);color:#f4ead5;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 34px 8px;flex-wrap:wrap;gap:10px}h1{margin:0;font-size:34px}h1 span{color:#ffcf6e}
+.sub{opacity:.85;font-style:italic;margin-top:3px}.hud{display:flex;gap:10px;flex-wrap:wrap}.pill{background:#ffffff14;border:1px solid #ffffff33;border-radius:999px;padding:9px 16px;font-size:17px}.pill b{color:#ffcf6e}
+main{padding:12px 26px}.boards{display:grid;grid-template-columns:1fr 1fr;gap:22px;max-width:1320px;margin:auto}
+.panel{position:relative;border:6px solid #e8d9b8;border-radius:14px;overflow:hidden;box-shadow:0 18px 45px #0009;cursor:crosshair;background:#bfe3f2}
+.panel svg{display:block;width:100%;height:auto}.tag{position:absolute;top:10px;left:10px;background:#101c2ecc;padding:5px 12px;border-radius:999px;font-size:14px;letter-spacing:2px}
+.ring{position:absolute;width:64px;height:64px;margin:-32px;border:4px solid #ff4757;border-radius:50%;box-shadow:0 0 0 3px #fff8,0 0 18px #ff4757;pointer-events:none}
+.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.bar{max-width:1320px;margin:16px auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+button{font:inherit;background:#ffcf6e;border:0;border-radius:999px;padding:11px 22px;cursor:pointer;font-weight:bold;color:#402d05}
+button.on{background:#ff4757;color:#fff}#msg{font-size:19px;font-style:italic}.dots span{display:inline-block;width:15px;height:15px;border:2px solid #ffcf6e;border-radius:50%;margin:2px}.dots .on{background:#ff4757;border-color:#fff}
+.win{position:fixed;inset:0;display:none;place-items:center;background:#000a}.win div{background:#fff8e8;color:#24344d;padding:38px 54px;border-radius:20px;text-align:center}
+@media(max-width:800px){.boards{grid-template-columns:1fr}}
+</style></head><body>
+<header><div><h1>Spot the <span>Difference</span></h1><div class="sub" id="sub"></div></div>
+<div class="hud"><div class="pill">Found <b id="found"></b></div><div class="pill">Remaining <b id="left"></b></div><div class="pill">Time <b id="time">0:00</b></div><div class="pill">Misses <b id="miss">0</b></div></div></header>
+<main><div class="bar" style="margin-top:0"><div id="levels"></div><div class="dots" id="dots"></div></div>
+<div class="boards" id="boards"></div>
+<div class="bar"><div id="msg">Click a difference in either picture.</div>
+<div><button onclick="hint()">Hint</button> <button onclick="start(level)">Restart</button></div></div></main>
+<div class="win" id="win"><div><h2 id="winTitle"></h2><p id="score"></p><button id="nextBtn"></button></div></div>
 <script>
-const items = [
-  { x: 14, y: 16, a: '☀️', b: '🌙', diff: true },
-  { x: 66, y: 15, a: '☁️', b: '⛈️', diff: true },
-  { x: 40, y: 28, a: '🐦', b: '🐦' },
-  { x: 18, y: 52, a: '🏠', b: '🏠' },
-  { x: 72, y: 48, a: '🌳', b: '🌲', diff: true },
-  { x: 52, y: 66, a: '🦋', b: '🦋' },
-  { x: 34, y: 82, a: '🚗', b: '🚕', diff: true },
-  { x: 80, y: 82, a: '🌸', b: '🌻', diff: true },
-  { x: 12, y: 84, a: '🐱', b: '🐱' }
-];
-let found = 0, miss = 0;
-const msg = document.getElementById('msg');
-function update() {
-  document.getElementById('found').textContent = found;
-  document.getElementById('miss').textContent = miss;
-}
-function render() {
-  const left = document.getElementById('left');
-  const right = document.getElementById('right');
-  left.innerHTML = ''; right.innerHTML = '';
-  items.forEach(item => {
-    const l = document.createElement('button');
-    l.className = 'item'; l.textContent = item.a;
-    l.style.left = item.x + '%'; l.style.top = item.y + '%';
-    l.onclick = () => { msg.textContent = 'Click the differences in the right picture.'; };
-    left.appendChild(l);
-    const r = document.createElement('button');
-    r.className = 'item' + (item.diff ? ' diff' : '');
-    r.textContent = item.b;
-    r.style.left = item.x + '%'; r.style.top = item.y + '%';
-    r.onclick = () => {
-      if (item.diff) {
-        r.classList.add('found'); r.disabled = true; found++; update();
-        msg.textContent = found === 5 ? '🎉 Congratulations, you found them all!' : '✅ Found one. Keep going!';
-      } else {
-        miss++; update();
-        r.classList.remove('shake'); void r.offsetWidth; r.classList.add('shake');
-        msg.textContent = '❌ That one is the same as the original. Look again.';
-      }
-    };
-    right.appendChild(r);
-  });
-  update();
-}
-function hint() {
-  const el = document.querySelector('.diff:not(.found)');
-  if (!el) { msg.textContent = 'You have already found them all!'; return; }
-  el.classList.add('hint');
-  setTimeout(() => el.classList.remove('hint'), 1200);
-}
-function resetGame() { found = 0; miss = 0; msg.textContent = ''; render(); }
-render();
-</script>
-</body>
-</html>
+function harbor(v){
+ const sun=v?'<circle cx="548" cy="72" r="30" fill="#ff9f43"/>':'<circle cx="548" cy="72" r="38" fill="#ffd93d"/>';
+ const cloud=v?"":'<g fill="#fff"><ellipse cx="118" cy="118" rx="52" ry="24"/><ellipse cx="150" cy="104" rx="36" ry="22"/></g>';
+ const stripe=v?"":'<path d="M452 150 L492 150 L490 178 L454 178Z" fill="#e63946"/>';
+ const sail=v?"#2a9d8f":"#e63946", win=v?"#334155":"#ffd93d";
+ const apples=v?"":'<circle cx="58" cy="312" r="8" fill="#e63946"/><circle cx="92" cy="300" r="8" fill="#e63946"/><circle cx="80" cy="342" r="8" fill="#e63946"/>';
+ const catX=v?565:520;
+ return `<svg viewBox="0 0 640 460" xmlns="http://www.w3.org/2000/svg"><rect width="640" height="300" fill="#a8d8f0"/>${sun}${cloud}
+ <g fill="#fff"><ellipse cx="300" cy="70" rx="46" ry="18"/></g><rect y="300" width="640" height="160" fill="#2e7da8"/>
+ <path d="M0 300 L250 300 L210 460 L0 460Z" fill="#7fb069"/><path d="M390 300 L640 300 L640 460 L470 460Z" fill="#6a994e"/>
+ <rect x="292" y="218" width="92" height="82" fill="#fff3d6"/><path d="M282 220 L338 178 L394 220Z" fill="#b54434"/>
+ <rect x="302" y="234" width="22" height="22" fill="${win}" stroke="#7a4a21" stroke-width="3"/><rect x="354" y="234" width="22" height="22" fill="#ffd93d" stroke="#7a4a21" stroke-width="3"/>
+ <path d="M446 300 L458 118 L486 118 L498 300Z" fill="#f8f9fa"/><path d="M450 222 L494 222 L496 252 L448 252Z" fill="#e63946"/>${stripe}
+ <rect x="452" y="92" width="40" height="28" fill="#24344d"/><circle cx="472" cy="106" r="9" fill="#ffd93d"/><path d="M446 92 L472 70 L498 92Z" fill="#b54434"/>
+ <rect x="70" y="340" width="14" height="62" fill="#7a4a21"/><circle cx="78" cy="322" r="46" fill="#386641"/>${apples}
+ <path d="M150 352 L268 352 L240 388 L176 388Z" fill="#8a5a2b"/><rect x="204" y="238" width="7" height="116" fill="#5b3a17"/>
+ <path d="M214 244 L214 344 L272 344Z" fill="${sail}"/><path d="M200 258 L200 344 L158 344Z" fill="#fff3d6"/>
+ <rect x="430" y="388" width="210" height="16" fill="#8a5a2b"/>
+ <g transform="translate(${catX},352)"><ellipse cx="0" cy="18" rx="24" ry="13" fill="#343a40"/><circle cx="22" cy="6" r="11" fill="#343a40"/><path d="M15-2 L18-13 L24-3 M25-3 L31-12 L32-1" fill="#343a40"/></g></svg>`}
+function forest(v){
+ const owl=v?"#8d6e63":"#6d4c41", flower=v?"#9b5de5":"#ef476f";
+ const mush=v?"":'<path d="M470 400 a26 18 0 0 1 52 0Z" fill="#e63946"/><rect x="488" y="400" width="16" height="22" fill="#fff3d6"/>';
+ const rabbitEar=v?"":'<ellipse cx="540" cy="330" rx="8" ry="26" fill="#e9ecef"/>';
+ const sunR=v?24:36, sign=v?"":'<rect x="92" y="300" width="74" height="34" rx="6" fill="#8a5a2b"/><text x="129" y="323" text-anchor="middle" font-size="16" fill="#fff3d6">Trail</text>';
+ return `<svg viewBox="0 0 640 460" xmlns="http://www.w3.org/2000/svg"><rect width="640" height="460" fill="#cdeac0"/>
+ <circle cx="90" cy="72" r="${sunR}" fill="#ffd93d"/><rect y="340" width="640" height="120" fill="#588157"/>
+ ${[170,300,430].map(x=>`<rect x="${x}" y="210" width="22" height="150" fill="#6b4423"/><path d="M${x-55} 230 L${x+11} 90 L${x+77} 230Z" fill="#2d6a4f"/><path d="M${x-40} 170 L${x+11} 60 L${x+62} 170Z" fill="#40916c"/>`).join("")}
+ <g transform="translate(311,190)"><ellipse cx="0" cy="0" rx="26" ry="32" fill="${owl}"/><circle cx="-10" cy="-8" r="9" fill="#fff"/><circle cx="10" cy="-8" r="9" fill="#fff"/><circle cx="-10" cy="-8" r="4" fill="#222"/><circle cx="10" cy="-8" r="4" fill="#222"/><path d="M-5 4 L5 4 L0 12Z" fill="#ffb703"/></g>
+ ${sign}${mush}
+ <g fill="${flower}"><circle cx="210" cy="408" r="11"/><circle cx="238" cy="422" r="11"/><circle cx="186" cy="428" r="11"/></g>
+ <g><ellipse cx="545" cy="388" rx="34" ry="22" fill="#e9ecef"/><circle cx="574" cy="368" r="17" fill="#e9ecef"/>${rabbitEar}<ellipse cx="562" cy="332" rx="8" ry="26" fill="#e9ecef"/><circle cx="580" cy="364" r="3" fill="#222"/></g>
+ <path d="M0 460 Q220 380 340 460Z" fill="#d9c7a7"/></svg>`}
+function city(v){
+ const car=v?"#4361ee":"#e63946", balloon=v?"":'<circle cx="540" cy="96" r="30" fill="#ef476f"/><path d="M540 126 L528 190" stroke="#555" stroke-width="3"/>';
+ const moon=v?"":'<circle cx="92" cy="70" r="30" fill="#f1fa8c"/><circle cx="108" cy="60" r="26" fill="#1d3557"/>';
+ const win=v?"#334155":"#ffd93d", sign=v?"#2a9d8f":"#ffb703";
+ const cat=v?"":'<g transform="translate(150,392)"><ellipse cx="0" cy="14" rx="22" ry="12" fill="#222"/><circle cx="20" cy="4" r="10" fill="#222"/></g>';
+ return `<svg viewBox="0 0 640 460" xmlns="http://www.w3.org/2000/svg"><rect width="640" height="460" fill="#1d3557"/>${moon}${balloon}
+ ${[[40,150,110,230,"#457b9d"],[170,100,120,280,"#5a6c8d"],[310,170,100,210,"#457b9d"],[430,120,130,260,"#6c7a9c"]].map(b=>`<rect x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}" fill="${b[4]}"/>`).join("")}
+ ${[0,1,2,3].map(r=>[0,1].map(c=>`<rect x="${192+c*48}" y="${130+r*56}" width="30" height="34" fill="${r==1&&c==0?win:"#ffd93d"}"/>`).join("")).join("")}
+ <rect x="330" y="196" width="62" height="30" rx="6" fill="${sign}"/><text x="361" y="217" text-anchor="middle" font-size="17" font-weight="bold" fill="#24344d">CAFE</text>
+ <rect y="380" width="640" height="80" fill="#343a40"/><path d="M0 420 H640" stroke="#ffd93d" stroke-width="6" stroke-dasharray="36 24"/>
+ <g><path d="M350 392 q14-34 58-36 h64 q36 4 52 36Z" fill="${car}"/><rect x="338" y="390" width="200" height="30" rx="12" fill="${car}"/>
+ <circle cx="386" cy="422" r="18" fill="#111"/><circle cx="488" cy="422" r="18" fill="#111"/><circle cx="386" cy="422" r="8" fill="#ccc"/><circle cx="488" cy="422" r="8" fill="#ccc"/></g>${cat}</svg>`}
+const LEVELS=[
+ {name:"Harbor Lights",sub:"Two quiet evenings by the water — seven things are not the same.",scene:harbor,diffs:[
+  {x:548,y:72,r:48,name:"the sun shrank"},{x:128,y:112,r:48,name:"a cloud drifted away"},{x:472,y:164,r:48,name:"the lighthouse lost a stripe"},
+  {x:240,y:300,r:52,name:"the sail changed colour"},{x:313,y:245,r:42,name:"a cottage window went dark"},
+  {x:78,y:322,r:50,name:"the apple tree lost its apples"},{x:545,y:365,r:52,name:"the cat moved along the pier"}]},
+ {name:"Forest Trail",sub:"A walk in the woods — six things changed on the way back.",scene:forest,diffs:[
+  {x:90,y:72,r:46,name:"the sun shrank"},{x:311,y:190,r:48,name:"the owl changed colour"},{x:129,y:317,r:50,name:"the trail sign vanished"},
+  {x:212,y:416,r:48,name:"the flowers changed colour"},{x:496,y:404,r:48,name:"a mushroom disappeared"},{x:551,y:356,r:52,name:"the rabbit lost an ear"}]},
+ {name:"City Night",sub:"Same street after dark — five things are different.",scene:city,diffs:[
+  {x:92,y:70,r:48,name:"the moon vanished"},{x:540,y:96,r:52,name:"the balloon floated away"},{x:207,y:203,r:46,name:"a window went dark"},
+  {x:361,y:211,r:50,name:"the cafe sign changed colour"},{x:438,y:396,r:70,name:"the car changed colour"},{x:150,y:400,r:48,name:"the cat disappeared"}]}];
+let level=0,found=new Set(),miss=0,sec=0,timer=null;
+const $=id=>document.getElementById(id);
+function start(i){level=i;found=new Set();miss=0;sec=0;$("win").style.display="none";
+ $("sub").textContent=LEVELS[i].sub;$("msg").textContent="Click a difference in either picture.";
+ $("levels").innerHTML=LEVELS.map((l,j)=>`<button class="${j==i?'on':''}" onclick="start(${j})">${j+1}. ${l.name}</button>`).join(" ");
+ const b=$("boards");b.innerHTML="";
+ [0,1].forEach(v=>{const d=document.createElement("div");d.className="panel";
+  d.innerHTML=LEVELS[i].scene(v)+`<div class="tag">${v?"PICTURE B":"PICTURE A"}</div>`;
+  d.onclick=e=>{const r=d.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*640,y=(e.clientY-r.top)/r.height*460;
+   const k=LEVELS[level].diffs.findIndex((f,j)=>!found.has(j)&&Math.hypot(x-f.x,y-f.y)<f.r);
+   if(k<0){miss++;d.classList.remove("shake");void d.offsetWidth;d.classList.add("shake");$("msg").textContent="Not there — keep looking."}
+   else mark(k);update()};b.appendChild(d)});
+ clearInterval(timer);timer=setInterval(()=>{sec++;$("time").textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0")},1000);
+ $("time").textContent="0:00";update()}
+function mark(i){found.add(i);document.querySelectorAll(".panel").forEach(p=>{const s=document.createElement("div");s.className="ring";
+ s.style.left=LEVELS[level].diffs[i].x/640*100+"%";s.style.top=LEVELS[level].diffs[i].y/460*100+"%";p.appendChild(s)});
+ $("msg").textContent="Found it — "+LEVELS[level].diffs[i].name+"!"}
+function update(){const n=LEVELS[level].diffs.length;
+ $("found").textContent=found.size+" / "+n;$("left").textContent=n-found.size;$("miss").textContent=miss;
+ $("dots").innerHTML=LEVELS[level].diffs.map((_,i)=>`<span class="${found.has(i)?"on":""}"></span>`).join("");
+ if(found.size===n){clearInterval(timer);$("win").style.display="grid";
+  $("winTitle").textContent=LEVELS[level].name+" complete!";
+  $("score").textContent=`All ${n} differences in ${$("time").textContent}, with ${miss} misses.`;
+  const last=level===LEVELS.length-1;$("nextBtn").textContent=last?"Play again":"Next scene";
+  $("nextBtn").onclick=()=>start(last?0:level+1)}}
+function hint(){const i=LEVELS[level].diffs.findIndex((_,j)=>!found.has(j));if(i<0)return;
+ document.querySelectorAll(".panel").forEach(p=>{const s=document.createElement("div");s.className="ring";s.style.borderColor="#ffd93d";
+ s.style.left=LEVELS[level].diffs[i].x/640*100+"%";s.style.top=LEVELS[level].diffs[i].y/460*100+"%";p.appendChild(s);setTimeout(()=>s.remove(),900)});
+ $("msg").textContent="Hint: look for where "+LEVELS[level].diffs[i].name+"."}
+const q=new URLSearchParams(location.search);
+start(Math.min(2,Math.max(0,+q.get("scene")||0)));
+const demo=+q.get("demo")||0;
+for(let i=0;i<Math.min(demo,LEVELS[level].diffs.length);i++)mark(i);
+if(demo){sec=demo*23;$("time").textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");update()}
+</script></body></html>
